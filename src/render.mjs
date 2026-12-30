@@ -1,11 +1,11 @@
 import path from "node:path"
-import { esc, dirOf, splitTerms } from "./text.mjs"
+import { esc, dirOf, splitTerms, inkOn } from "./text.mjs"
 import { audioKey, imageKey, isSpoken, findFile } from "./assets.mjs"
 import { emojiFile } from "./providers.mjs"
 
 export const UI = {
-  ar: { contents: "المحتويات", next: "التالي", prev: "السابق", listen: "استمع للوحدة", stop: "إيقاف", voice: "الصوت", home: "الغلاف", draft: "مسودة: لم تُعتمد كل العناصر بعد", noVoice: "لا يوجد على هذا الجهاز صوت لهذه اللغة", hint: "اضغط على أي كلمة ملوّنة أو جملة لسماعها", say: "استمع", scan: "امسح الرمز لسماع الوحدة", art: "الرسومات من Twemoji برخصة CC BY 4.0", right: "صحيح", wrong: "حاول مرة أخرى", answers: "الإجابة", missing: "صورة ناقصة" },
-  en: { contents: "Contents", next: "Next", prev: "Previous", listen: "Listen to the unit", stop: "Stop", voice: "Voice", home: "Cover", draft: "Draft: not every item is approved yet", noVoice: "This device has no voice for this language", hint: "Tap any coloured word or sentence to hear it", say: "Listen", scan: "Scan to hear this unit", art: "Drawings from Twemoji, CC BY 4.0", right: "Correct", wrong: "Try again", answers: "Answer", missing: "Picture missing" },
+  ar: { contents: "المحتويات", next: "التالي", prev: "السابق", listen: "استمع للوحدة", stop: "إيقاف", voice: "الصوت", home: "الغلاف", start: "افتح الكتاب", last: "آخر وحدة فتحتها", units: (n) => (n === 1 ? "وحدة واحدة" : n === 2 ? "وحدتان" : n <= 10 ? `${n} وحدات` : `${n} وحدة`), library: "المكتبة", draft: "مسودة: لم تُعتمد كل العناصر بعد", noVoice: "لا يوجد على هذا الجهاز صوت لهذه اللغة", hint: "اضغط على أي كلمة ملوّنة أو جملة لسماعها", say: "استمع", scan: "امسح الرمز لسماع الوحدة", art: "الرسومات من Twemoji برخصة CC BY 4.0", right: "صحيح", wrong: "حاول مرة أخرى", answers: "الإجابة", missing: "صورة ناقصة" },
+  en: { contents: "Contents", next: "Next", prev: "Previous", listen: "Listen to the unit", stop: "Stop", voice: "Voice", home: "Cover", start: "Open the book", last: "Last opened", units: (n) => `${n} unit${n === 1 ? "" : "s"}`, library: "Library", draft: "Draft: not every item is approved yet", noVoice: "This device has no voice for this language", hint: "Tap any coloured word or sentence to hear it", say: "Listen", scan: "Scan to hear this unit", art: "Drawings from Twemoji, CC BY 4.0", right: "Correct", wrong: "Try again", answers: "Answer", missing: "Picture missing" },
 }
 
 export function renderer(book, dir, { print = false } = {}) {
@@ -65,16 +65,32 @@ export function renderer(book, dir, { print = false } = {}) {
     return `<article id="${u.id}"><p class="eyebrow">${esc(book.unitLabel)} ${index + 1}</p><h2>${ln(u.title)}</h2>${u.blocks.map((b) => block[b.type](b)).join("\n")}</article>`
   }
 
-  const cover = () => `<header class="cover"><h1 ${attrs(book.title.lang ?? book.language)}>${esc(book.title.text)}</h1>${book.title.translation ? `<p class="tr" ${attrs(book.translationLanguage ?? book.uiLanguage)}>${esc(book.title.translation)}</p>` : ""}${book.subtitle ? `<p class="sub" ${attrs(book.subtitle.lang ?? book.language)}>${esc(book.subtitle.text)}</p>` : ""}${book.author ? `<p class="by">${esc(book.author)}</p>` : ""}</header>`
-  const toc = () => `<nav class="toc"><h2>${esc(t.contents)}</h2><ol>${book.units.map((u) => `<li><a href="${print ? `#${u.id}` : `${u.id}.html`}"><span ${attrs(u.title.lang ?? book.language)}>${esc(u.title.text)}</span>${u.title.translation ? ` <small ${attrs(book.translationLanguage ?? book.uiLanguage)}>${esc(u.title.translation)}</small>` : ""}</a></li>`).join("")}</ol></nav>`
+  const trAttrs = attrs(book.translationLanguage ?? book.uiLanguage)
+  const drawing = (emoji, cls) => {
+    const f = emoji && emojiFile(emoji)
+    if (!f) return ""
+    used.emoji.add(f)
+    return `<img class="${cls}" src="assets/emoji/${path.basename(f)}" alt="">`
+  }
+  /** The first picture inside a unit stands for it in the contents. */
+  const thumb = (u) => {
+    for (const b of u.blocks) {
+      if (b.type === "image") return findFile(dir, "image", imageKey(book, b.image)) ? picture(b.image, "thumb") : ""
+      if (b.type === "vocab") for (const i of b.items) { const d = drawing(i.emoji, "thumb"); if (d) return d }
+    }
+    return ""
+  }
+  const cover = () => `<header class="cover">${book.cover.image ? picture(book.cover.image, "art") : drawing(book.cover.emoji, "art")}<h1 ${attrs(book.title.lang ?? book.language)}>${esc(book.title.text)}</h1>${book.title.translation ? `<p class="tr" ${trAttrs}>${esc(book.title.translation)}</p>` : ""}${book.subtitle ? `<p class="sub" ${attrs(book.subtitle.lang ?? book.language)}>${esc(book.subtitle.text)}</p>` : ""}<p class="by">${book.author ? `${esc(book.author)} · ` : ""}${esc(t.units(book.units.length))}</p>${print ? "" : `<a class="open" href="contents.html">${esc(t.start)}</a>`}</header>`
+  /** Built from the units themselves, so it is never out of step with the book. */
+  const toc = (pages = {}) => `<nav class="toc" id="contents" data-last="${esc(t.last)}" aria-labelledby="toc-title"><h2 id="toc-title">${esc(t.contents)}</h2><ol>${book.units.map((u, i) => `<li><a id="to-${u.id}" href="${print ? `#${u.id}` : `${u.id}.html`}"><span class="num">${i + 1}</span><span class="name"><b ${attrs(u.title.lang ?? book.language)}>${esc(u.title.text)}</b>${u.title.translation ? `<small ${trAttrs}>${esc(u.title.translation)}</small>` : ""}</span>${print ? `<span class="dots"></span><span class="pg">${pages[u.id] ?? ""}</span>` : thumb(u)}</a></li>`).join("")}</ol></nav>`
 
-  function page({ title, body, draft, nav = "", audio = false }) {
+  function page({ title, body, draft, nav = "", audio = false, kind = "", unitId }) {
     const ads = book.site.adsenseClient && !draft && !print
       ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${book.site.adsenseClient}" crossorigin="anonymous"></script>` : ""
-    const bar = print ? "" : `<div class="bar"><a href="index.html">${esc(book.title.text)}</a>${audio && book.audio.mode !== "none" ? `<span class="tools"><label>${esc(t.voice)} <select id="voice"></select></label><button type="button" id="all" data-stop="${esc(t.stop)}">${esc(t.listen)}</button></span>` : ""}</div>`
+    const bar = print || kind === "front" ? "" : `<div class="bar"><span class="where"><a href="index.html">${esc(book.title.text)}</a>${kind === "contents" ? "" : `<a class="toclink" href="contents.html${unitId ? `#to-${unitId}` : ""}">${esc(t.contents)}</a>`}</span>${audio && book.audio.mode !== "none" ? `<span class="tools"><label>${esc(t.voice)} <select id="voice"></select></label><button type="button" id="all" data-stop="${esc(t.stop)}">${esc(t.listen)}</button></span>` : ""}</div>`
     return `<!DOCTYPE html>
-<html lang="${book.uiLanguage}" dir="${dirOf(book.uiLanguage)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${draft ? '<meta name="robots" content="noindex">' : ""}<link rel="icon" href="data:,"><link rel="stylesheet" href="reader.css"><style>:root{--accent:${book.theme.accent}}</style>${ads}</head>
-<body class="${print ? "print" : "web"}" data-voices="${esc(JSON.stringify(book.audio.voices.map(({ id, label }) => ({ id, label }))))}" data-book="${book.id}" data-lang="${esc(book.language)}" data-novoice="${esc(t.noVoice)}">${bar}${draft ? `<p class="draft">${esc(t.draft)}</p>` : ""}<main>${audio && book.audio.mode !== "none" && !print ? `<p class="hint">${esc(t.hint)}</p>` : ""}${body}</main><p id="note" role="status"></p>${nav}<footer>${used.emoji.size ? esc(t.art) : ""}</footer>${print ? "" : '<script src="reader.js"></script>'}</body></html>`
+<html lang="${book.uiLanguage}" dir="${dirOf(book.uiLanguage)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>${draft ? '<meta name="robots" content="noindex">' : ""}<link rel="icon" href="data:,"><link rel="stylesheet" href="reader.css"><style>:root{--accent:${book.theme.accent};--on-accent:${inkOn(book.theme.accent)}}</style>${ads}</head>
+<body class="${print ? "print" : "web"} ${kind}"${unitId ? ` data-unit="${unitId}"` : ""} data-voices="${esc(JSON.stringify(book.audio.voices.map(({ id, label }) => ({ id, label }))))}" data-book="${book.id}" data-lang="${esc(book.language)}" data-novoice="${esc(t.noVoice)}">${bar}${draft ? `<p class="draft">${esc(t.draft)}</p>` : ""}<main>${audio && book.audio.mode !== "none" && !print ? `<p class="hint">${esc(t.hint)}</p>` : ""}${body}</main><p id="note" role="status"></p>${nav}<footer>${used.emoji.size ? esc(t.art) : ""}</footer>${print ? "" : '<script src="reader.js"></script>'}</body></html>`
   }
   return { unit, cover, toc, page, used, t }
 }

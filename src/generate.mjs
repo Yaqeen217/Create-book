@@ -4,7 +4,7 @@ import { z } from "zod"
 import { Book, Unit, parseBook } from "./schema.mjs"
 import { completeJson } from "./providers.mjs"
 
-export const FORMAT = `A book is JSON: { id, title:Line, subtitle?:Line, author?, language, translationLanguage?, uiLanguage:"ar"|"en", unitLabel, theme:{accent:"#rrggbb", imageStyle}, audio:{mode:"none"|"browser"|"files", voices:[{id,label,piper?}]}, units:[Unit] }
+export const FORMAT = `A book is JSON: { id, title:Line, subtitle?:Line, author?, cover?:{emoji?, image?:{prompt (English), alt}}, language, translationLanguage?, uiLanguage:"ar"|"en", unitLabel, theme:{accent:"#rrggbb", imageStyle}, audio:{mode:"none"|"browser"|"files", voices:[{id,label,piper?}]}, units:[Unit] }
 Unit = { id:"lowercase-dashes", title:Line, blocks:[Block] }
 Line = { text, translation?, lang?, speak? }
 Block is one of:
@@ -17,7 +17,7 @@ Block is one of:
 {type:"table", headers:[string], rows:[[string]]}
 {type:"callout", tone:"info"|"tip"|"warning", lines:[Line]}
 {type:"quiz", question:Line, options:[string], answer:zero-based index, explanation?}
-language is the BCP-47 code of the content. Use translationLanguage and translation only when the reader needs a second language. Text in another language than the book's carries its own lang. Pick only the blocks that suit the subject: vocab is for language or terminology, not for every book. Give vocab items an emoji that shows the word: it becomes the word's picture. Add image only where no emoji fits, because the person has to supply that file. Use audio mode "browser" unless told otherwise. No other keys.`
+language is the BCP-47 code of the content. Use translationLanguage and translation only when the reader needs a second language. Text in another language than the book's carries its own lang. Pick only the blocks that suit the subject: vocab is for language or terminology, not for every book. Give vocab items an emoji that shows the word: it becomes the word's picture. Add image only where no emoji fits, because the person has to supply that file. Use audio mode "browser" unless told otherwise. Give the book a cover emoji that suits its subject. No other keys.`
 
 const RULES = `You write original books. Do not copy text, exercises or characters from existing books. State only facts you are sure of. Answer with JSON only.\n\n${FORMAT}`
 
@@ -45,6 +45,12 @@ export async function generateBook(prompt, { llm = completeJson, log = () => {} 
     log(`unit ${units.length}/${outline.units.length}: ${u.title.text}`)
   }
   return parseBook({ ...outline, units })
+}
+
+/** One more unit for a book that already exists. */
+export async function writeUnit(book, instruction, { llm = completeJson } = {}) {
+  const { units, ...rest } = book
+  return ask(`Write one new Unit for this book. It comes after the units listed, so build on them and repeat nothing. Give it an id that is not taken.\n\nBook: ${JSON.stringify(rest)}\n\nUnits so far: ${JSON.stringify(units.map((u) => ({ id: u.id, title: u.title.text })))}\n\nRequest:\n${instruction}`, Unit, llm)
 }
 
 export async function rewriteUnit(book, unitId, instruction, { llm = completeJson } = {}) {

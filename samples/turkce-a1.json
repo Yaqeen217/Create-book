@@ -1,4 +1,4 @@
-{"id":"turkce-a1","title":{"text":"Türkçeye Merhaba","translation":"مرحباً بالتركية"},"subtitle":{"text":"المستوى الأول للمبتدئين العرب","lang":"ar"},"language":"tr","translationLanguage":"ar","uiLanguage":"ar","unitLabel":"الدرس","theme":{"accent":"#9f1239"},"audio":{"mode":"browser","voices":[]},"units":[
+{"id":"turkce-a1","title":{"text":"Türkçeye Merhaba","translation":"مرحباً بالتركية"},"subtitle":{"text":"المستوى الأول للمبتدئين العرب","lang":"ar"},"cover":{"emoji":"👋"},"language":"tr","translationLanguage":"ar","uiLanguage":"ar","unitLabel":"الدرس","theme":{"accent":"#9f1239"},"audio":{"mode":"browser","voices":[]},"units":[
 {"id":"aile","title":{"text":"Aile","translation":"العائلة"},"blocks":[
 {"type":"vocab","items":[
 {"word":"anne","translation":"الأم","forms":["annem"],"emoji":"👩","example":{"text":"Bu benim annem.","translation":"هذه أمي."}},

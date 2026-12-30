@@ -27,6 +27,7 @@ export function linesOf(unit) {
 
 export function listAssets(book) {
   const map = new Map()
+  if (book.cover.image) { const key = imageKey(book, book.cover.image); map.set(key, { kind: "image", key, label: book.cover.image.alt, prompt: book.cover.image.prompt }) }
   for (const u of book.units) {
     map.set(`unit-${u.id}`, { kind: "unit", key: hash(u), unit: u.id, label: u.title.text })
     for (const b of u.blocks) {

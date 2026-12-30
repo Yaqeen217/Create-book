@@ -13,6 +13,7 @@ const btn = (text, cls, fn) => { const b = el("button", { textContent: text, cla
 async function start(pick) {
   info = await api("info")
   $("books").replaceChildren(...info.books.map((b) => new Option(b.title, b.id)))
+  $("unitWrite").disabled = !info.capabilities.text
   $("generate").disabled = !info.capabilities.text
   $("modelNote").textContent = info.capabilities.text ? "" : "لا يوجد نموذج محلي مفعّل. انسخ الطلب لـ Claude، ثم الصق الملف الذي يعطيك إياه في الأسفل."
   $("create").open = !info.books.length
@@ -35,13 +36,17 @@ function row(i) {
   else if (i.kind === "unit") view.append(el("a", { href: `/preview/${id}/${i.unit}.html`, target: "_blank", textContent: "اعرض" }))
   else view.textContent = KIND[i.kind]
   const voice = i.voice && book.audio.voices.find((v) => v.id === i.voice)?.label
-  const mid = el("div", {}, el("p", { textContent: i.label, dir: "auto" }), el("p", { className: "st " + i.status, textContent: `${KIND[i.kind]}${voice ? " · " + voice : ""} · ${ST[i.status]}` }))
+  const mid = el("div", {}, el("p", { textContent: i.kind === "unit" ? `${book.units.findIndex((u) => u.id === i.unit) + 1}. ${i.label}` : i.label, dir: "auto" }), el("p", { className: "st " + i.status, textContent: `${KIND[i.kind]}${voice ? " · " + voice : ""} · ${ST[i.status]}` }))
   if (i.prompt && i.status !== "approved") mid.append(el("p", { className: "st", textContent: i.prompt, dir: "auto" }))
   if (i.kind === "audio" && i.version) mid.append(el("audio", { controls: true, preload: "none", src }))
   const decide = (decision) => async () => { await api(`books/${id}/review`, "POST", { key: i.key, decision, version: i.version }); await refresh() }
   if (i.version && i.status !== "approved") acts.append(btn("اعتماد", "", decide("approved")))
   if (i.version && i.status !== "rejected") acts.append(btn("رفض", "no", decide("rejected")))
   if (i.kind === "unit") {
+    const n = book.units.findIndex((u) => u.id === i.unit), change = (body) => async () => { await api(`books/${id}/units`, "POST", { unit: i.unit, ...body }); await refresh() }
+    if (n > 0) acts.append(btn("قدّم", "plain", change({ op: "move", by: -1 })))
+    if (n < book.units.length - 1) acts.append(btn("أخّر", "plain", change({ op: "move", by: 1 })))
+    if (book.units.length > 1) acts.append(btn("احذف", "no", async () => { if (confirm(`حذف الوحدة «${i.label}» من الكتاب؟ تبقى نسخة منها في مجلد history.`)) await change({ op: "remove" })() }))
     if (info.capabilities.text) acts.append(btn("عدّل بطلب", "plain", async () => { const instruction = prompt("ما التعديل المطلوب على هذه الوحدة؟"); if (!instruction) return; say("جارٍ التعديل", 0); await api(`books/${id}/rewrite`, "POST", { unit: i.unit, instruction }); say("تم التعديل. ابنِ مسودة لمشاهدته."); await refresh() }))
   } else {
     const input = el("input", { type: "file", accept: i.kind === "image" ? "image/png,image/jpeg,image/webp,image/svg+xml" : "audio/*", hidden: true })
@@ -72,4 +77,10 @@ $("import").onclick = busy($("import"), "", async () => { const r = await api("i
 $("speak").onclick = busy($("speak"), "جارٍ توليد الأصوات", async () => { const r = await api(`books/${id}/audio`, "POST", {}); await refresh(); say(r.failed.length ? `نجح ${r.done} وفشل ${r.failed.length}: ${r.failed[0].error}` : `تم توليد ${r.done}`, 12000) })
 $("draft").onclick = busy($("draft"), "جارٍ بناء المسودة", async () => { const r = await api(`books/${id}/build`, "POST", {}); say(`المسودة جاهزة. بقي ${r.open} عنصر للاعتماد.`) })
 $("final").onclick = busy($("final"), "جارٍ بناء النسخة النهائية", async () => { await api(`books/${id}/build`, "POST", { final: true }); say("النسخة النهائية جاهزة في مجلد dist") })
+const parse = (s) => JSON.parse(s.trim().replace(/^```(?:json)?\s*|\s*```$/g, ""))
+const units = async (body, done) => { await api(`books/${id}/units`, "POST", body); await refresh(); say(done) }
+$("unitAdd").onclick = busy($("unitAdd"), "", async () => { const x = parse($("unitJson").value); await units({ op: "add", units: x.units ?? x }, "أُضيفت، والفهرس محدّث"); $("unitJson").value = "" })
+$("unitWrite").onclick = busy($("unitWrite"), "يكتب النموذج الوحدة", () => units({ op: "write", instruction: $("unitPrompt").value }, "أُضيفت الوحدة، والفهرس محدّث"))
+$("unitCopy").onclick = busy($("unitCopy"), "", async () => { const { units: u, ...rest } = book; await navigator.clipboard.writeText(`اكتب وحدة جديدة أصلية (Unit واحدة بصيغة JSON) لهذا الكتاب، تكمل الوحدات الموجودة ولا تكررها، وبمعرّف غير مستخدم.\n\nالوصف:\n${$("unitPrompt").value}\n\nالكتاب:\n${JSON.stringify(rest)}\n\nالوحدات الموجودة:\n${u.map((x) => `${x.id}: ${x.title.text}`).join("\n")}\n\n${info.format}`); say("تم النسخ. الصقه في محادثة Claude.") })
+$("library").onclick = busy($("library"), "جارٍ بناء المكتبة", async () => { const final = confirm("نسخة نهائية؟ تدخلها الكتب المعتمدة بالكامل فقط.\nاختر «إلغاء» لبناء مسودة بكل الكتب."); const r = await api("library", "POST", { final }); $("libOpen").hidden = false; say(`المكتبة جاهزة: ${r.books}${r.skipped.length ? `\nلم تدخل لأنها غير معتمدة: ${r.skipped.map((s) => s.title).join("، ")}` : ""}`, 12000) })
 start().catch((e) => say(e.message, 0))

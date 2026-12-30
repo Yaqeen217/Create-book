@@ -8,6 +8,8 @@ import { splitTerms } from "../src/text.mjs"
 import { statusOf, review, saveFile, listAssets, imageKey } from "../src/assets.mjs"
 import { generateBook, rewriteUnit } from "../src/generate.mjs"
 import { build } from "../src/build.mjs"
+import { addUnits, moveUnit, removeUnit } from "../src/units.mjs"
+import { inkOn } from "../src/text.mjs"
 
 const sample = (n) => JSON.parse(fs.readFileSync(new URL(`../samples/${n}.json`, import.meta.url)))
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "bk-"))
@@ -81,3 +83,17 @@ test("Piper records through its command, and a missing voice file is explained",
   assert.equal((await synthesize("çocuk", { id: "m", piper: "v" })).toString().trim(), "RIFF0000WAVEçocuk")
   await assert.rejects(synthesize("x", { id: "m", piper: "none" }), /not found/)
 })
+
+const links = (dir, f) => [...fs.readFileSync(path.join(dir, "dist", f), "utf8").matchAll(/id="to-([^"]+)" href="([^"]+)"/g)].map((m) => [m[1], m[2]])
+test("the contents page follows the units through adding, moving and removing", async () => {
+  const dir = tmp(); let book = parseBook(sample("turkce-a1"))
+  book = moveUnit(addUnits(book, [{ ...book.units[0], title: { text: "Renkler" } }, { ...book.units[0], id: "sayi" }]), "sayi", -3)
+  await build(book, dir, { pdf: false })
+  assert.deepEqual(links(dir, "contents.html"), [["sayi", "sayi.html"], ["aile", "aile.html"], ["ev", "ev.html"], ["aile-2", "aile-2.html"]])
+  assert.match(fs.readFileSync(path.join(dir, "dist/ev.html"), "utf8"), /pager"><a href="aile.html".*href="aile-2.html"/)
+  for (const [, f] of links(dir, "contents.html")) assert.ok(fs.existsSync(path.join(dir, "dist", f)))
+  await build(removeUnit(book, "ev"), dir, { pdf: false })
+  assert.equal(links(dir, "contents.html").length, 3); assert.ok(!fs.existsSync(path.join(dir, "dist/ev.html")))
+  assert.throws(() => removeUnit(removeUnit(parseBook(sample("turkce-a1")), "ev"), "aile"), /at least one/)
+})
+test("text on the book's colour stays readable", () => { assert.equal(inkOn("#9f1239"), "#fff"); assert.equal(inkOn("#ffe066"), "#111") })

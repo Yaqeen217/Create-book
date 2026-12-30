@@ -4,7 +4,9 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { load, save, list, bookDir } from "./store.mjs"
 import { statusOf, review, generateAudio, findFile, saveFile, listAssets } from "./assets.mjs"
-import { generateBook, rewriteUnit, FORMAT } from "./generate.mjs"
+import { addUnits, moveUnit, removeUnit } from "./units.mjs"
+import { buildLibrary, LIBRARY } from "./library.mjs"
+import { generateBook, rewriteUnit, writeUnit, FORMAT } from "./generate.mjs"
 import { capabilities } from "./providers.mjs"
 import { build } from "./build.mjs"
 
@@ -25,7 +27,13 @@ export function createServer() {
     if (f.endsWith(".svg")) head["content-security-policy"] = "sandbox; default-src 'none'; style-src 'unsafe-inline'"
     res.writeHead(200, head); fs.createReadStream(f).pipe(res)
   }
-  const server = http.createServer(async (req, res) => {
+  // Changes run one at a time, so an older build can never replace a newer one.
+  let last = Promise.resolve()
+  const server = http.createServer((req, res) => {
+    if (req.method === "GET") return void handle(req, res)
+    last = last.then(() => handle(req, res))
+  })
+  async function handle(req, res) {
     try {
       // Local tool: only this machine's own pages may talk to it.
       const host = req.headers.host ?? ""
@@ -40,10 +48,15 @@ export function createServer() {
         const root = path.join(bookDir(id), "dist"), f = path.resolve(root, parts.slice(2).join("/") || "index.html")
         return f.startsWith(root + path.sep) ? file(res, f) : send(res, 404, { error: "not found" })
       }
+      if (top0 === "library") {
+        const f = path.resolve(LIBRARY, parts.slice(1).join("/") || "index.html")
+        return f.startsWith(LIBRARY + path.sep) ? file(res, f) : send(res, 404, { error: "not found" })
+      }
       if (top0 !== "api") return send(res, 404, { error: "not found" })
       if (id === "info") return send(res, 200, { capabilities: capabilities(), format: FORMAT, books: list().map((x) => { try { return { id: x, title: load(x).title.text } } catch (e) { return { id: x, title: x, error: e.message } } }) })
       if (id === "generate" && req.method === "POST") return send(res, 200, { id: save(await generateBook((await json()).prompt), { replace: false }).id })
-      if (id === "import" && req.method === "POST") return send(res, 200, { id: save(await json()).id })
+      if (id === "import" && req.method === "POST") return send(res, 200, { id: save(await json(), { replace: false }).id })
+      if (id === "library" && req.method === "POST") { const x = await json(); return send(res, 200, await buildLibrary({ title: x.title || undefined, final: !!x.final })) }
       if (id !== "books" || !what) return send(res, 404, { error: "not found" })
       const dir = bookDir(what), book = load(what)
       if (req.method === "GET") {
@@ -61,10 +74,18 @@ export function createServer() {
         if (a === "review") { review(book, dir, input.key, input.decision, input.version); return send(res, 200, { ok: true }) }
         if (a === "audio") return send(res, 200, await generateAudio(book, dir, { keys: input.keys }))
         if (a === "rewrite") { save(await rewriteUnit(book, input.unit, input.instruction)); return send(res, 200, { ok: true }) }
+        if (a === "units") {
+          const next = input.op === "add" ? addUnits(book, input.units) : input.op === "write" ? addUnits(book, await writeUnit(book, input.instruction))
+            : input.op === "move" ? moveUnit(book, input.unit, input.by) : input.op === "remove" ? removeUnit(book, input.unit) : null
+          if (!next) throw new Error("unknown change")
+          save(next); // Contents, links and page numbers follow at once. Without Chromium only the PDF is left out.
+          await build(next, dir).catch(() => build(next, dir, { pdf: false }))
+          return send(res, 200, { ok: true })
+        }
         if (a === "build") { const r = await build(book, dir, { final: !!input.final }); return send(res, 200, { draft: r.draft, open: r.open }) }
       }
       send(res, 404, { error: "not found" })
     } catch (e) { if (!res.headersSent) send(res, 400, { error: e.message }); else res.destroy() }
-  })
+  }
   return server
 }

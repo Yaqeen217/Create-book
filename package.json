@@ -15,6 +15,7 @@
     "@fontsource-variable/noto-sans": "^6.0.1",
     "@fontsource-variable/noto-sans-arabic": "^6.0.0",
     "@twemoji/svg": "^15.0.0",
+    "pdf-lib": "^1.17.1",
     "playwright": "^1.50.0",
     "qrcode": "^1.5.4",
     "zod": "^3.24.0"

@@ -46,6 +46,7 @@ export const Book = z.object({
   title: Line,
   subtitle: Line.optional(),
   author: str.optional(),
+  cover: z.object({ emoji: str.optional(), image: Picture.optional() }).strict().default({}),
   language: str, // BCP-47 language of the content, e.g. "tr", "ar", "en"
   translationLanguage: str.optional(),
   uiLanguage: z.enum(["ar", "en"]).default("ar"),
@@ -68,7 +69,7 @@ export const Book = z.object({
   const seen = new Set()
   b.units.forEach((u, i) => {
     if (seen.has(u.id)) bad(["units", i, "id"], `duplicate unit id "${u.id}"`)
-    if (["index", "print"].includes(u.id)) bad(["units", i, "id"], `"${u.id}" is reserved`)
+    if (["index", "contents", "print"].includes(u.id)) bad(["units", i, "id"], `"${u.id}" is reserved`)
     seen.add(u.id)
     u.blocks.forEach((k, j) => {
       if (k.type === "quiz" && k.answer >= k.options.length) bad(["units", i, "blocks", j, "answer"], "answer is not one of the options")

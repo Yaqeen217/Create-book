@@ -69,4 +69,12 @@
     all.dataset.label = all.textContent; all.textContent = all.dataset.stop
   })
   addEventListener("pagehide", stop)
+
+  // The contents page remembers which unit this reader opened last.
+  const mark = "unit:" + body.dataset.book
+  try {
+    if (body.dataset.unit) localStorage.setItem(mark, body.dataset.unit)
+    const row = body.classList.contains("contents") && d.getElementById("to-" + localStorage.getItem(mark))
+    if (row) row.querySelector(".name").append(Object.assign(d.createElement("span"), { className: "last", textContent: d.querySelector(".toc").dataset.last }))
+  } catch { /* private mode */ }
 })()

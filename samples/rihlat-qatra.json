@@ -1,4 +1,4 @@
-{"id":"rihlat-qatra","title":{"text":"رحلة قطرة"},"subtitle":{"text":"دورة الماء لأطفال من 8 إلى 10 سنوات"},"language":"ar","uiLanguage":"ar","unitLabel":"الفصل","theme":{"accent":"#1d5fa8","imageStyle":"flat vector, blue and sand palette, no text"},"audio":{"mode":"browser","voices":[]},"units":[
+{"id":"rihlat-qatra","title":{"text":"رحلة قطرة"},"subtitle":{"text":"دورة الماء لأطفال من 8 إلى 10 سنوات"},"cover":{"emoji":"💧"},"language":"ar","uiLanguage":"ar","unitLabel":"الفصل","theme":{"accent":"#1d5fa8","imageStyle":"flat vector, blue and sand palette, no text"},"audio":{"mode":"browser","voices":[]},"units":[
 {"id":"bahr","title":{"text":"من البحر إلى السماء"},"blocks":[
 {"type":"image","image":{"prompt":"water cycle: sea, sun, rising vapour, cloud, rain on a mountain, river back to the sea","alt":"دورة الماء بين البحر والغيمة والجبل"},"caption":{"text":"تسخّن الشمس البحر، فيصعد البخار ويصير غيمة، ثم يعود مطراً."}},
 {"type":"text","lines":[{"text":"كانت قطرة الماء تسبح في البحر."},{"text":"سخّنت الشمس سطح البحر، فتحوّلت القطرة إلى بخار لا نراه، وصعدت في الهواء."}]},
