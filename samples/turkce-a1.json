@@ -1,0 +1,23 @@
+{"id":"turkce-a1","title":{"text":"Türkçeye Merhaba","translation":"مرحباً بالتركية"},"subtitle":{"text":"المستوى الأول للمبتدئين العرب","lang":"ar"},"language":"tr","translationLanguage":"ar","uiLanguage":"ar","unitLabel":"الدرس","theme":{"accent":"#9f1239"},"audio":{"mode":"browser","voices":[]},"units":[
+{"id":"aile","title":{"text":"Aile","translation":"العائلة"},"blocks":[
+{"type":"vocab","items":[
+{"word":"anne","translation":"الأم","forms":["annem"],"emoji":"👩","example":{"text":"Bu benim annem.","translation":"هذه أمي."}},
+{"word":"baba","translation":"الأب","forms":["babam"],"emoji":"👨","example":{"text":"Babam evde.","translation":"أبي في البيت."}},
+{"word":"kız","translation":"البنت","emoji":"👧","example":{"text":"Kız okulda.","translation":"البنت في المدرسة."}},
+{"word":"çocuk","translation":"الطفل","forms":["çocuklar"],"emoji":"🧒","example":{"text":"Çocuk mutlu.","translation":"الطفل سعيد."}}]},
+{"type":"heading","line":{"text":"Tanışma","translation":"التعارف"}},
+{"type":"dialogue","turns":[
+{"speaker":"Ali","text":"Merhaba! Bu benim annem.","translation":"مرحباً! هذه أمي."},
+{"speaker":"Ela","text":"Memnun oldum. Baban nerede?","translation":"تشرفت. أين أبوك؟"},
+{"speaker":"Ali","text":"Babam evde.","translation":"أبي في البيت."}]},
+{"type":"callout","tone":"tip","lines":[{"text":"اللاحقة ‎-m بعد حرف علة تعني «لي»: anne تصبح annem أي أمي.","lang":"ar"}]},
+{"type":"table","headers":["Türkçe","العربية"],"rows":[["annem","أمي"],["annen","أمك"],["babam","أبي"],["baban","أبوك"]]},
+{"type":"quiz","question":{"text":"«أبي» بالتركية هي:","lang":"ar"},"options":["annem","babam","baban"],"answer":1,"explanation":"baba + m = babam"}]},
+{"id":"ev","title":{"text":"Ev","translation":"البيت"},"blocks":[
+{"type":"vocab","items":[
+{"word":"ev","translation":"البيت","forms":["evde"],"emoji":"🏠","example":{"text":"Ev güzel.","translation":"البيت جميل."}},
+{"word":"kapı","translation":"الباب","emoji":"🚪","example":{"text":"Kapı açık.","translation":"الباب مفتوح."}},
+{"word":"ışık","translation":"الضوء","emoji":"💡","example":{"text":"Işık açık.","translation":"الضوء مضاء."}},
+{"word":"yatak","translation":"السرير","emoji":"🛏️","example":{"text":"Yatak büyük.","translation":"السرير كبير."}}]},
+{"type":"text","lines":[{"text":"Bu ev güzel.","translation":"هذا البيت جميل."},{"text":"Kapı açık ama ışık kapalı.","translation":"الباب مفتوح لكن الضوء مطفأ."}]},
+{"type":"quiz","question":{"text":"Işık nedir?","translation":"ما معنى ışık؟"},"options":["الباب","الضوء","السرير"],"answer":1}]}]}

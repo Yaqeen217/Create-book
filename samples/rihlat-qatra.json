@@ -1,0 +1,10 @@
+{"id":"rihlat-qatra","title":{"text":"رحلة قطرة"},"subtitle":{"text":"دورة الماء لأطفال من 8 إلى 10 سنوات"},"language":"ar","uiLanguage":"ar","unitLabel":"الفصل","theme":{"accent":"#1d5fa8","imageStyle":"flat vector, blue and sand palette, no text"},"audio":{"mode":"browser","voices":[]},"units":[
+{"id":"bahr","title":{"text":"من البحر إلى السماء"},"blocks":[
+{"type":"image","image":{"prompt":"water cycle: sea, sun, rising vapour, cloud, rain on a mountain, river back to the sea","alt":"دورة الماء بين البحر والغيمة والجبل"},"caption":{"text":"تسخّن الشمس البحر، فيصعد البخار ويصير غيمة، ثم يعود مطراً."}},
+{"type":"text","lines":[{"text":"كانت قطرة الماء تسبح في البحر."},{"text":"سخّنت الشمس سطح البحر، فتحوّلت القطرة إلى بخار لا نراه، وصعدت في الهواء."}]},
+{"type":"callout","tone":"info","lines":[{"text":"نسمّي تحوّل الماء السائل إلى بخار: التبخّر."}]},
+{"type":"quiz","question":{"text":"ما الذي يسخّن ماء البحر؟"},"options":["القمر","الشمس","الغيوم"],"answer":1,"explanation":"حرارة الشمس تبخّر الماء."}]},
+{"id":"matar","title":{"text":"غيمة ثم مطر"},"blocks":[
+{"type":"text","lines":[{"text":"في الأعلى الهواء بارد، فعاد البخار قطرات صغيرة جداً، واجتمعت القطرات فصارت غيمة."},{"text":"كبرت القطرات وثقلت، فنزلت مطراً."}]},
+{"type":"list","ordered":true,"items":[{"text":"التبخّر: يصعد الماء بخاراً."},{"text":"التكاثف: يبرد البخار فتتكوّن الغيوم."},{"text":"الهطول: ينزل الماء مطراً أو ثلجاً."},{"text":"الجريان: يعود الماء إلى الأنهار والبحار."}]},
+{"type":"table","headers":["المرحلة","ماذا يحدث؟"],"rows":[["التبخّر","سائل يصير بخاراً"],["التكاثف","بخار يصير سائلاً"]]}]}]}

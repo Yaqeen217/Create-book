@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>صانع الكتب</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/studio.css"></head><body>
+<header><h1>صانع الكتب</h1><label>الكتاب <select id="books"></select></label></header>
+<main>
+<details id="create"><summary>كتاب جديد</summary>
+<label for="prompt">صف الكتاب: موضوعه، لمن، بأي لغة، وكم وحدة</label>
+<textarea id="prompt" rows="4" placeholder="مثال: كتاب من 6 وحدات يشرح دورة الماء لأطفال 8 سنوات بالعربية، مع أسئلة قصيرة"></textarea>
+<div class="row"><button id="generate">اكتب الكتاب بالنموذج المحلي</button><button id="copy" class="plain">انسخ الطلب لـ Claude</button></div><p id="modelNote" class="quiet"></p>
+<label for="json">أو الصق ملف الكتاب الجاهز (book.json)</label><textarea id="json" rows="4" dir="ltr"></textarea><button id="import">أضف الكتاب</button>
+</details>
+<section id="work" hidden>
+<div class="row"><strong id="count"></strong><button id="draft">ابنِ مسودة</button><button id="final">انشر النسخة النهائية</button><button id="speak" class="plain">ولّد الأصوات الناقصة</button><a id="open" target="_blank">افتح الكتاب</a><a id="pdf" target="_blank">افتح PDF</a></div>
+<div class="row" role="group" aria-label="تصفية"><button class="tab" data-f="todo" aria-pressed="true">بانتظارك</button><button class="tab" data-f="all" aria-pressed="false">الكل</button><button class="tab" data-f="unit" aria-pressed="false">الوحدات</button><button class="tab" data-f="image" aria-pressed="false">الصور</button><button class="tab" data-f="audio" aria-pressed="false">الأصوات</button></div>
+<div id="items"></div></section></main><p id="msg" role="status"></p><script src="/studio.js"></script></body></html>
