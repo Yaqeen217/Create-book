@@ -97,3 +97,17 @@ test("the contents page follows the units through adding, moving and removing", 
   assert.throws(() => removeUnit(removeUnit(parseBook(sample("turkce-a1")), "ev"), "aile"), /at least one/)
 })
 test("text on the book's colour stays readable", () => { assert.equal(inkOn("#9f1239"), "#fff"); assert.equal(inkOn("#ffe066"), "#111") })
+test("a unit goes in at any place, and its content can grow and shrink", async () => {
+  const { placeUnit, updateUnit } = await import("../src/units.mjs"), { hash } = await import("../src/assets.mjs")
+  const book = parseBook(sample("turkce-a1")), ids = (b) => b.units.map((u) => u.id).join(), extra = { ...book.units[0], id: "sayi" }
+  assert.equal(ids(addUnits(book, extra, "aile")), "sayi,aile,ev")
+  assert.equal(ids(placeUnit(book, "ev", "aile")), "ev,aile"); assert.equal(ids(placeUnit(book, "aile")), "ev,aile")
+  assert.throws(() => addUnits(book, extra, "nope"), /no unit/)
+  const aile = structuredClone(book.units[0]), base = hash(aile), dir = tmp()
+  aile.blocks[0].items.push({ word: "dede", forms: [], emoji: "👴" }); aile.blocks.splice(1, 1)
+  for (const a of statusOf(book, dir)) review(book, dir, a.key, "approved", a.version)
+  const next = updateUnit(book, "aile", aile, base)
+  assert.equal(next.units[0].blocks[0].items.at(-1).word, "dede"); assert.equal(next.units[0].blocks.length, book.units[0].blocks.length - 1)
+  assert.deepEqual(statusOf(next, dir).filter((a) => a.status !== "approved").map((a) => a.unit), ["aile"])
+  assert.throws(() => updateUnit(next, "aile", aile, base), /changed since/)
+})

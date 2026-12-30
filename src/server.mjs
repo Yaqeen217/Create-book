@@ -4,7 +4,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { load, save, list, bookDir } from "./store.mjs"
 import { statusOf, review, generateAudio, findFile, saveFile, listAssets } from "./assets.mjs"
-import { addUnits, moveUnit, removeUnit } from "./units.mjs"
+import { addUnits, moveUnit, placeUnit, updateUnit, removeUnit } from "./units.mjs"
 import { buildLibrary, LIBRARY } from "./library.mjs"
 import { generateBook, rewriteUnit, writeUnit, FORMAT } from "./generate.mjs"
 import { capabilities } from "./providers.mjs"
@@ -43,7 +43,7 @@ export function createServer() {
       const json = async () => JSON.parse((await read(req)).toString("utf8") || "{}")
       const [top0, id, what, a, b] = parts
       if (!top0) return file(res, path.join(STUDIO, "index.html"))
-      if (top0 === "studio.js" || top0 === "studio.css") return file(res, path.join(STUDIO, top0))
+      if (top0 === "studio.js" || top0 === "editor.js" || top0 === "studio.css") return file(res, path.join(STUDIO, top0))
       if (top0 === "preview") {
         const root = path.join(bookDir(id), "dist"), f = path.resolve(root, parts.slice(2).join("/") || "index.html")
         return f.startsWith(root + path.sep) ? file(res, f) : send(res, 404, { error: "not found" })
@@ -75,7 +75,8 @@ export function createServer() {
         if (a === "audio") return send(res, 200, await generateAudio(book, dir, { keys: input.keys }))
         if (a === "rewrite") { save(await rewriteUnit(book, input.unit, input.instruction)); return send(res, 200, { ok: true }) }
         if (a === "units") {
-          const next = input.op === "add" ? addUnits(book, input.units) : input.op === "write" ? addUnits(book, await writeUnit(book, input.instruction))
+          const next = input.op === "add" ? addUnits(book, input.units, input.before) : input.op === "write" ? addUnits(book, await writeUnit(book, input.instruction), input.before)
+            : input.op === "place" ? placeUnit(book, input.unit, input.before) : input.op === "update" ? updateUnit(book, input.unit, input.value, input.base)
             : input.op === "move" ? moveUnit(book, input.unit, input.by) : input.op === "remove" ? removeUnit(book, input.unit) : null
           if (!next) throw new Error("unknown change")
           save(next); // Contents, links and page numbers follow at once. Without Chromium only the PDF is left out.
